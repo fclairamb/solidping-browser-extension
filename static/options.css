@@ -131,3 +131,29 @@ kbd {
   padding-left: 20px;
   color: var(--muted);
 }
+.signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+#signInStatus.ok,
+#status.ok {
+  color: var(--ok);
+}
+#signInStatus.error {
+  color: var(--err);
+}
+.code {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+details {
+  margin-top: 18px;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+}

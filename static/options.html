@@ -11,21 +11,34 @@
       <form id="form">
         <section>
           <h2>Account</h2>
-          <label for="apiToken">API token</label>
-          <input id="apiToken" name="apiToken" type="password" placeholder="pat_..." autocomplete="off" required />
-          <p class="hint">
-            Create one in SolidPing under <b>Account &gt; API Tokens</b>
-            (<a id="tokensLink" href="https://solidping.io/d/" target="_blank" rel="noopener">open</a>). It starts with
-            <code>pat_</code> and is shown once. It stays on this computer and is never synced.
-          </p>
-
           <label for="serverUrl">SolidPing URL</label>
           <input id="serverUrl" name="serverUrl" type="url" placeholder="https://solidping.io" />
           <p class="hint">Change it only if you host SolidPing yourself. Chrome then asks to allow access to that server.</p>
 
-          <label for="organization">Organization</label>
-          <input id="organization" name="organization" type="text" placeholder="my-org" />
-          <p class="hint">Organization slug. Leave it empty to use the organization of the token.</p>
+          <div class="signin">
+            <button type="button" id="signIn" class="primary">Sign in with SolidPing</button>
+            <button type="button" id="cancelSignIn" hidden>Cancel</button>
+            <span id="signInStatus" role="status"></span>
+          </div>
+          <p class="hint">
+            Opens SolidPing in a new tab, where you approve the request and pick the organization. No token to copy:
+            it stays on this computer and is never synced.
+          </p>
+
+          <details id="manual">
+            <summary>Use an API token instead</summary>
+            <label for="apiToken">API token</label>
+            <input id="apiToken" name="apiToken" type="password" placeholder="pat_..." autocomplete="off" />
+            <p class="hint">
+              Create one in SolidPing under <b>Account &gt; API Tokens</b>
+              (<a id="tokensLink" href="https://solidping.io/d/" target="_blank" rel="noopener">open</a>). It starts with
+              <code>pat_</code> and is shown once. Use it for a server too old for the sign-in above.
+            </p>
+
+            <label for="organization">Organization</label>
+            <input id="organization" name="organization" type="text" placeholder="my-org" />
+            <p class="hint">Organization slug. Leave it empty to use the organization of the token.</p>
+          </details>
         </section>
 
         <section>
