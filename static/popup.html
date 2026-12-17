@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SolidPing</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-32.png" alt="" width="20" height="20" />
+      <div class="head-text">
+        <div id="summary" class="summary">Loading…</div>
+        <div id="org" class="muted"></div>
+      </div>
+      <button type="button" id="refresh" class="icon-btn" title="Refresh" aria-label="Refresh">↻</button>
+      <button type="button" id="options" class="icon-btn" title="Options" aria-label="Options">⚙</button>
+    </header>
+    <input id="search" type="search" placeholder="Search checks…" autocomplete="off" />
+    <main id="content"></main>
+    <footer>
+      <a id="dashboard" href="https://solidping.io">Open dashboard</a>
+      <span id="updated" class="muted"></span>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "solidping-chrome",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SolidPing in the Chrome toolbar: incident badge, check search, notifications.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "zip": "node scripts/build.mjs --zip",
+    "lint": "biome check . && tsc --noEmit",
+    "fmt": "biome check --write .",
+    "test": "node --test test/*.test.ts",
+    "test:api": "node scripts/smoke-test.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "@types/chrome": "^0.1.0",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
+  }
+}
