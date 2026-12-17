@@ -21,6 +21,8 @@ same settings (token, URL, organization), same API calls, same status rules. Kee
 
 - `npm run build`: bundle into `dist/` (load it from `chrome://extensions`, Developer mode, Load unpacked).
 - `npm run zip`: `solidping-chrome-<version>.zip` for the Chrome Web Store.
+- Releases: release-please (version in `package.json`); a release runs `scripts/publish.mjs`, which uploads the
+  zip to the Chrome Web Store (API v2) and submits it for review. See README, "Releasing".
 - `npm run lint` (Biome and `tsc --noEmit`), `npm test` (unit tests).
 - `npm run test:api`: every API call against a real server
   (`SOLIDPING_URL=http://localhost:4000 SOLIDPING_TOKEN=pat_... npm run test:api`; `SOLIDPING_WRITE=1` also

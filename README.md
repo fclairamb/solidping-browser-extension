@@ -45,6 +45,21 @@ npm test
 SOLIDPING_URL=http://localhost:4000 SOLIDPING_TOKEN=pat_... npm run test:api
 ```
 
+## Releasing
+
+PR titles are conventional commits. release-please keeps a `chore(release): vX.Y.Z` PR open; merging it
+creates the GitHub release, and the release workflow attaches the zip and submits it to the Chrome Web Store.
+
+One-time setup (the API cannot create an item, so the first version is uploaded by hand):
+
+1. In Google Cloud, enable the Chrome Web Store API, create a service account and a JSON key for it.
+2. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), Account: add the service
+   account email.
+3. In the repository settings: secret `CWS_SERVICE_ACCOUNT_JSON` (the JSON key), variables `CWS_PUBLISHER_ID`
+   (Publisher > Settings) and `CWS_EXTENSION_ID` (the item id).
+
+To publish an existing release again: run the Release Please workflow by hand with its tag.
+
 ## License
 
 MIT

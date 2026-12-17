@@ -1,0 +1,74 @@
+# release-please keeps a `chore(release): vX.Y.Z` pull request up to date with the changelog
+# and bumps package.json (the build copies that version into the manifest). Merging it tags
+# the version and creates the GitHub release; the `chrome-web-store` job then builds the zip,
+# attaches it to the release and submits it to the Chrome Web Store.
+#
+# Secrets and variables (see README.md, "Releasing"):
+#   CI_PAT                    token release-please acts with, so the release PR gets a CI run.
+#                             Optional: falls back to GITHUB_TOKEN.
+#   CWS_SERVICE_ACCOUNT_JSON  secret, JSON key of the service account added in the Developer Dashboard.
+#   CWS_PUBLISHER_ID          variable, Developer Dashboard > Publisher > Settings.
+#   CWS_EXTENSION_ID          variable, the store item id.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  # Re-publishes an existing release (after adding the store credentials, for instance).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish, e.g. v0.2.0
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.CI_PAT || github.token }}
+
+  chrome-web-store:
+    needs: release-please
+    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check that package.json carries the version of the tag
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$TAG" ] || { echo "::error::package.json says $version, the tag is $TAG"; exit 1; }
+      - run: npm run zip
+      - name: Attach the zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" solidping-chrome-*.zip --clobber
+      - name: Submit to the Chrome Web Store
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: node scripts/publish.mjs solidping-chrome-*.zip
