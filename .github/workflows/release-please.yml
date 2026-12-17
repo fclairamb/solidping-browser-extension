@@ -1,0 +1,108 @@
+# release-please keeps a `chore(release): vX.Y.Z` pull request up to date with the changelog of
+# what was merged since the last release, and bumps the version in package.json (the build copies
+# it into manifest.json). Merging that PR tags vX.Y.Z and creates the GitHub release; the
+# `chrome-web-store` job then attaches the zip to the release, uploads it to the Chrome Web Store
+# and submits it for review. Google publishes it once the review passes.
+#
+# The store item must exist first: version 0.1.0 is uploaded once by hand in the developer
+# dashboard (https://chrome.google.com/webstore/devconsole), with its listing and privacy tab.
+#
+# Secrets:
+#   CI_PAT                      token release-please acts with, so that the release PR gets a CI run
+#                               and its merge triggers this workflow again (falls back to GITHUB_TOKEN)
+#   CWS_SERVICE_ACCOUNT_JSON    JSON key of the Google Cloud service account linked to the publisher
+#                               (Chrome Web Store API enabled on its project; dashboard > Account >
+#                               Service account)
+# Variables:
+#   CWS_PUBLISHER_ID            dashboard > Account > Publisher ID
+#   CWS_EXTENSION_ID            the item's ID (32 letters, in its store URL)
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to upload to the Chrome Web Store again, e.g. v0.2.0
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure release-please labels exist
+        env:
+          GH_TOKEN: ${{ secrets.CI_PAT || github.token }}
+        run: |
+          gh label create "autorelease: pending" --color ededed --force --repo ${{ github.repository }}
+          gh label create "autorelease: tagged"  --color ededed --force --repo ${{ github.repository }}
+
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.CI_PAT || github.token }}
+
+  chrome-web-store:
+    needs: release-please
+    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: chrome-web-store
+      url: https://chromewebstore.google.com/detail/${{ vars.CWS_EXTENSION_ID }}
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
+      PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+      EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint && npm test
+      - run: npm run zip
+
+      - name: Attach the zip to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" solidping-chrome-*.zip --clobber --repo ${{ github.repository }}
+
+      - name: Check the configuration
+        env:
+          SA_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$SA_JSON" || { echo "::error::secret CWS_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+          test -n "$PUBLISHER_ID" || { echo "::error::variable CWS_PUBLISHER_ID is not set"; exit 1; }
+          test -n "$EXTENSION_ID" || { echo "::error::variable CWS_EXTENSION_ID is not set"; exit 1; }
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Upload and submit for review
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/publish-cws.mjs solidping-chrome-*.zip

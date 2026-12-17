@@ -25,3 +25,13 @@ same settings (token, URL, organization), same API calls, same status rules. Kee
 - `npm run test:api`: every API call against a real server
   (`SOLIDPING_URL=http://localhost:4000 SOLIDPING_TOKEN=pat_... npm run test:api`; `SOLIDPING_WRITE=1` also
   acknowledges and resolves an incident: test servers only).
+
+## Releasing
+
+- Merge the `chore(release): vX.Y.Z` PR of release-please (`release-please.yml`): it bumps `package.json`
+  (copied into `manifest.json` at build), tags `vX.Y.Z`, and the `chrome-web-store` job attaches the zip to the
+  release, uploads it (`scripts/publish-cws.mjs`, Chrome Web Store API v2) and submits it for review. Own semver,
+  never set the version by hand. Needs the secret `CWS_SERVICE_ACCOUNT_JSON` and the variables
+  `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID` (see the workflow header). Re-run a tag with `workflow_dispatch`.
+- The store listing (description, screenshots, privacy tab) is edited in the developer dashboard, not by the API.
+  Privacy policy: https://www.solidping.io/legal/chrome-extension.
