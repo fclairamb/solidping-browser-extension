@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SolidPing options</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1><img src="icons/icon-48.png" alt="" width="32" height="32" /> SolidPing</h1>
+      <form id="form">
+        <section>
+          <h2>Account</h2>
+          <label for="apiToken">API token</label>
+          <input id="apiToken" name="apiToken" type="password" placeholder="pat_..." autocomplete="off" required />
+          <p class="hint">
+            Create one in SolidPing under <b>Account &gt; API Tokens</b>
+            (<a id="tokensLink" href="https://solidping.io/d/" target="_blank" rel="noopener">open</a>). It starts with
+            <code>pat_</code> and is shown once. It stays on this computer and is never synced.
+          </p>
+
+          <label for="serverUrl">SolidPing URL</label>
+          <input id="serverUrl" name="serverUrl" type="url" placeholder="https://solidping.io" />
+          <p class="hint">Change it only if you host SolidPing yourself. Chrome then asks to allow access to that server.</p>
+
+          <label for="organization">Organization</label>
+          <input id="organization" name="organization" type="text" placeholder="my-org" />
+          <p class="hint">Organization slug. Leave it empty to use the organization of the token.</p>
+        </section>
+
+        <section>
+          <h2>Toolbar icon</h2>
+          <fieldset>
+            <legend>Badge based on</legend>
+            <label class="choice">
+              <input type="radio" name="badgeMode" value="incidents" />
+              <span><b>Open incidents</b>: green without open incident, orange when every open incident is
+                acknowledged, red when one is not, with the number of open incidents.</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="badgeMode" value="checks" />
+              <span><b>Failing checks</b>: the number of checks that are down, degraded or warning; red when one of them
+                has an open incident, orange otherwise, green when all are up.</span>
+            </label>
+          </fieldset>
+
+          <label for="refreshMinutes">Refresh every</label>
+          <select id="refreshMinutes" name="refreshMinutes"></select>
+
+          <label class="choice">
+            <input id="notifications" name="notifications" type="checkbox" />
+            <span>Show a desktop notification when an incident opens or is resolved</span>
+          </label>
+        </section>
+
+        <div class="buttons">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="test">Test connection</button>
+          <span id="status" role="status"></span>
+        </div>
+      </form>
+
+      <section class="tips">
+        <h2>Tips</h2>
+        <ul>
+          <li>Type <kbd>sp</kbd>, then <kbd>Space</kbd> or <kbd>Tab</kbd> in the address bar to search your checks.</li>
+          <li>Pin the extension (puzzle icon, then the pin) to keep the badge in view.</li>
+          <li>In the popup, type to filter the checks, <kbd>↑</kbd> <kbd>↓</kbd> to move and <kbd>Enter</kbd> to open.</li>
+        </ul>
+      </section>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
