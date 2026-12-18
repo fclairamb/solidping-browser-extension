@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "prConcurrentLimit": 1,
+  "packageRules": [
+    {
+      "description": "Minor/patch/digest: automerge with squash",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "addLabels": ["deps"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": true
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies (non-major)"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "github-actions (non-major)"
+    },
+    {
+      "description": "Major updates: no automerge",
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["deps"],
+      "automerge": false
+    }
+  ]
+}
