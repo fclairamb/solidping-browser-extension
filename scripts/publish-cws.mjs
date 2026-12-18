@@ -1,18 +1,54 @@
 // Uploads a zip to the Chrome Web Store (API v2) and submits it for review.
 //
-//   TOKEN=... PUBLISHER_ID=... EXTENSION_ID=... node scripts/publish-cws.mjs solidping-chrome-0.2.0.zip
+//   SA_JSON="$(cat key.json)" PUBLISHER_ID=... EXTENSION_ID=... node scripts/publish-cws.mjs solidping-chrome-0.2.0.zip
 //
-// TOKEN is an OAuth access token with the https://www.googleapis.com/auth/chromewebstore scope
-// (the release workflow mints it from the service account linked to the publisher).
+// SA_JSON is the JSON key of the service account linked to the publisher. The script signs a JWT
+// with it and trades it for an OAuth access token with the chromewebstore scope, so the account
+// needs no IAM role (google-github-actions/auth with token_format asks the IAM Credentials API,
+// which needs the account to hold Token Creator on itself). TOKEN, when set, is used as is.
 
+import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const { TOKEN, PUBLISHER_ID, EXTENSION_ID } = process.env;
+const { SA_JSON, PUBLISHER_ID, EXTENSION_ID } = process.env;
 const file = process.argv[2];
-if (!TOKEN || !PUBLISHER_ID || !EXTENSION_ID || !file) {
-  console.error("usage: TOKEN=... PUBLISHER_ID=... EXTENSION_ID=... node scripts/publish-cws.mjs <zip>");
+if ((!process.env.TOKEN && !SA_JSON) || !PUBLISHER_ID || !EXTENSION_ID || !file) {
+  console.error(
+    "usage: SA_JSON=... (or TOKEN=...) PUBLISHER_ID=... EXTENSION_ID=... node scripts/publish-cws.mjs <zip>",
+  );
   process.exit(2);
 }
+
+const b64url = (data) => Buffer.from(data).toString("base64url");
+
+/** Trades a service account key for an access token (OAuth 2.0 JWT bearer grant). */
+async function accessToken(key) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(
+    JSON.stringify({
+      iss: key.client_email,
+      scope: "https://www.googleapis.com/auth/chromewebstore",
+      aud: key.token_uri ?? "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    }),
+  );
+  const signature = createSign("RSA-SHA256").update(`${header}.${claims}`).sign(key.private_key, "base64url");
+  const response = await fetch(key.token_uri ?? "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${header}.${claims}.${signature}`,
+    }),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`token exchange: HTTP ${response.status}\n${text}`);
+  return JSON.parse(text).access_token;
+}
+
+const TOKEN = process.env.TOKEN || (await accessToken(JSON.parse(SA_JSON)));
 
 const item = `publishers/${PUBLISHER_ID}/items/${EXTENSION_ID}`;
 const api = "https://chromewebstore.googleapis.com";

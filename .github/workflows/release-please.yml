@@ -95,14 +95,8 @@ jobs:
           test -n "$PUBLISHER_ID" || { echo "::error::variable CWS_PUBLISHER_ID is not set"; exit 1; }
           test -n "$EXTENSION_ID" || { echo "::error::variable CWS_EXTENSION_ID is not set"; exit 1; }
 
-      - id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
-
+      # The script mints the access token from the key itself (see its header): no IAM role needed.
       - name: Upload and submit for review
         env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
+          SA_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
         run: node scripts/publish-cws.mjs solidping-chrome-*.zip
