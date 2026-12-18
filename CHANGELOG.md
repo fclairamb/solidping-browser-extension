@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/fclairamb/solidping-chrome/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **release:** mint the Chrome Web Store token from the service account key ([#19](https://github.com/fclairamb/solidping-chrome/issues/19)) ([711e085](https://github.com/fclairamb/solidping-chrome/commit/711e085d8ff74a78a7d59b45efe6f0310b74d1d3))
+
 ## [0.3.0](https://github.com/fclairamb/solidping-chrome/compare/v0.2.0...v0.3.0) (2026-12-18)
 
 ### Features
