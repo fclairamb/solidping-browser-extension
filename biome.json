@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["**", "!dist", "!node_modules", "!**/*.zip"] },
+  "files": { "includes": ["**", "!dist", "!node_modules", "!**/*.zip", "!CHANGELOG.md"] },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
   "linter": { "enabled": true },
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
