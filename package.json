@@ -1,7 +1,7 @@
 {
   "name": "solidping-browser-extension",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "SolidPing in the browser toolbar (Chrome and Firefox): incident badge, check search, notifications.",
   "license": "MIT",
   "type": "module",

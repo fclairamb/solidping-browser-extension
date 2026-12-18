@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/fclairamb/solidping-chrome/compare/v0.3.1...v0.4.0) (2026-12-18)
+
+### Features
+
+- the extension now runs on Firefox too: the same code builds a Firefox add-on, published to addons.mozilla.org alongside the Chrome Web Store at each release. One-click Connect on Firefox needs a SolidPing server that accepts the Firefox callback; older servers fall back to the device flow ([#22](https://github.com/fclairamb/solidping-chrome/issues/22)) ([f46d27c](https://github.com/fclairamb/solidping-chrome/commit/f46d27cbf96a26e3215a5a6ab61f439e622e4523))
+
 ## [0.3.1](https://github.com/fclairamb/solidping-chrome/compare/v0.3.0...v0.3.1) (2026-12-18)
 
 ### Bug Fixes
