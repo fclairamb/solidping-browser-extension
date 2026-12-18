@@ -56,8 +56,8 @@ async function doRefresh(withChecks: boolean): Promise<State> {
   const settings = await loadSettings();
   if (!settings.apiToken) {
     const state: State = {
-      error: "Not signed in: open the options to sign in",
-      badge: computeBadge(settings.badgeMode, undefined, "Not signed in: open the options to sign in"),
+      error: "Not connected: open the options to connect",
+      badge: computeBadge(settings.badgeMode, undefined, "Not connected: open the options to connect"),
     };
     await writeState(state);
     return state;
