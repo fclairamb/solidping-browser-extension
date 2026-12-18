@@ -12,7 +12,14 @@
 import { normalizeUrl } from "./client.ts";
 
 export const CLIENT_ID = "solidping-chrome";
-export const CLIENT_NAME = "SolidPing for Chrome";
+
+/** True in the Firefox build: its pages are served from moz-extension:// URLs. */
+export function isFirefox(protocol = globalThis.location?.protocol): boolean {
+  return protocol === "moz-extension:";
+}
+
+/** The name the SolidPing consent page shows for an extension it does not know. */
+export const CLIENT_NAME = isFirefox() ? "SolidPing for Firefox" : "SolidPing for Chrome";
 const GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
 
 export interface DeviceAuthorization {

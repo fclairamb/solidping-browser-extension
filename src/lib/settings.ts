@@ -9,7 +9,7 @@ export interface Settings {
   serverUrl: string;
   organization: string;
   badgeMode: BadgeMode;
-  /** Refresh period, in minutes (Chrome alarms fire at most every 30 seconds). */
+  /** Refresh period, in minutes (browser alarms fire at most every 30 seconds). */
   refreshMinutes: number;
   notifications: boolean;
 }

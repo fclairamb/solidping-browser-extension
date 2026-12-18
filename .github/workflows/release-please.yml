@@ -1,11 +1,15 @@
 # release-please keeps a `chore(release): vX.Y.Z` pull request up to date with the changelog of
 # what was merged since the last release, and bumps the version in package.json (the build copies
-# it into manifest.json). Merging that PR tags vX.Y.Z and creates the GitHub release; the
-# `chrome-web-store` job then attaches the zip to the release, uploads it to the Chrome Web Store
-# and submits it for review. Google publishes it once the review passes.
+# it into both manifests). Merging that PR tags vX.Y.Z and creates the GitHub release. Then, in
+# parallel:
+#   - `chrome-web-store` attaches the Chrome zip to the release, uploads it to the Chrome Web Store
+#     and submits it for review. Google publishes it once the review passes.
+#   - `firefox-add-ons` attaches the Firefox zip and the source archive, and submits them to
+#     addons.mozilla.org (creating the add-on the first time). Mozilla publishes after its review.
 #
-# The store item must exist first: version 0.1.0 is uploaded once by hand in the developer
-# dashboard (https://chrome.google.com/webstore/devconsole), with its listing and privacy tab.
+# The Chrome Web Store item must exist first: version 0.1.0 is uploaded once by hand in the
+# developer dashboard (https://chrome.google.com/webstore/devconsole), with its listing and privacy
+# tab. A new permission needs its justification in that privacy tab before the submit passes.
 #
 # Secrets:
 #   CI_PAT                      token release-please acts with, so that the release PR gets a CI run
@@ -13,6 +17,8 @@
 #   CWS_SERVICE_ACCOUNT_JSON    JSON key of the Google Cloud service account linked to the publisher
 #                               (Chrome Web Store API enabled on its project; dashboard > Account >
 #                               Service account)
+#   AMO_JWT_ISSUER              addons.mozilla.org API key ("JWT issuer"), from
+#   AMO_JWT_SECRET              https://addons.mozilla.org/developers/addon/api/key/
 # Variables:
 #   CWS_PUBLISHER_ID            dashboard > Account > Publisher ID
 #   CWS_EXTENSION_ID            the item's ID (32 letters, in its store URL)
@@ -24,8 +30,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to upload to the Chrome Web Store again, e.g. v0.2.0
+        description: Tag to publish again, e.g. v0.4.0
         required: true
+      store:
+        description: Store to publish to
+        type: choice
+        options: [both, chrome-web-store, firefox-add-ons]
+        default: both
 
 permissions:
   contents: write
@@ -59,7 +70,9 @@ jobs:
 
   chrome-web-store:
     needs: release-please
-    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    if: >-
+      always() && (needs.release-please.outputs.release_created == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.store != 'firefox-add-ons'))
     runs-on: ubuntu-latest
     environment:
       name: chrome-web-store
@@ -80,7 +93,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint && npm test
-      - run: npm run zip
+      - run: npm run zip -- --browser=chrome
 
       - name: Attach the zip to the GitHub release
         env:
@@ -100,3 +113,50 @@ jobs:
         env:
           SA_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
         run: node scripts/publish-cws.mjs solidping-chrome-*.zip
+
+  firefox-add-ons:
+    needs: release-please
+    if: >-
+      always() && (needs.release-please.outputs.release_created == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.store != 'chrome-web-store'))
+    runs-on: ubuntu-latest
+    environment:
+      name: firefox-add-ons
+      url: https://addons.mozilla.org/firefox/addon/solidping/
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint && npm test
+      - run: npm run zip -- --browser=firefox
+      - run: npm run source
+
+      - name: Attach the zip and the source to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "$TAG" solidping-firefox-*.zip solidping-browser-extension-*-source.zip
+          --clobber --repo ${{ github.repository }}
+
+      - name: Check the configuration
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          test -n "$AMO_JWT_ISSUER" || { echo "::error::secret AMO_JWT_ISSUER is not set"; exit 1; }
+          test -n "$AMO_JWT_SECRET" || { echo "::error::secret AMO_JWT_SECRET is not set"; exit 1; }
+
+      - name: Submit to addons.mozilla.org
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/publish-amo.mjs solidping-firefox-*.zip solidping-browser-extension-*-source.zip

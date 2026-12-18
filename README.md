@@ -1,7 +1,7 @@
-# SolidPing for Chrome
+# SolidPing browser extension
 
 [SolidPing](https://solidping.io) is an open-source uptime monitoring service. This extension puts its status in
-the Chrome toolbar.
+the toolbar of **Chrome** (and other Chromium browsers: Edge, Brave) and **Firefox**. One code base, two builds.
 
 ![Toolbar badge](docs/screenshots/toolbar-states.png)
 
@@ -17,7 +17,7 @@ the Chrome toolbar.
 - **Desktop notifications** when an incident opens or is resolved (one summary notification when more than three
   change at once). Click to open the incident. They can be turned off.
 - **Address bar search**: type `sp`, then `Space` or `Tab`, then a check name.
-- **Self-hosted servers**: set your server URL; Chrome asks once to allow the extension to reach it.
+- **Self-hosted servers**: set your server URL; the browser asks once to allow the extension to reach it.
 
 | Popup                                          | Search                                       | Options                                  |
 | ---------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
@@ -31,12 +31,14 @@ the Chrome toolbar.
    closes and the badge appears.
 4. Pin the extension (puzzle icon, then the pin) to keep the badge in view.
 
+Firefox needs version 142 or later.
+
 | Connecting                                          | Approval in SolidPing                            |
 | --------------------------------------------------- | ------------------------------------------------ |
 | ![Connecting](docs/screenshots/connect-waiting.png) | ![Approve](docs/screenshots/connect-approve.png) |
 
 Connect uses SolidPing's device authorization (the flow of `sp auth login`) with a redirect: SolidPing sends a
-one-time code to the extension's own callback (`chrome.identity`), and the extension exchanges it, with a PKCE
+one-time code to the extension's own callback (`identity.launchWebAuthFlow`), and the extension exchanges it, with a PKCE
 verifier, for a personal access token of the organization you picked. SolidPing emails you about it. When the token
 expires (90 days), connect again.
 
@@ -45,21 +47,26 @@ A server older than SolidPing v0.71 has no redirect: the approval opens in a tab
 takes an API token instead (**Use an API token instead** in the options, token created under
 **Account > API Tokens**).
 
-The token stays on this computer (`chrome.storage.local`, never synced) and acts with your permissions:
+The token stays on this computer (`storage.local`, never synced) and acts with your permissions:
 acknowledging or resolving an incident needs a role that allows it.
 
 ## Development
 
 ```sh
 npm install
-npm run build   # dist/: chrome://extensions, Developer mode, Load unpacked
+npm run build           # dist/: chrome://extensions, Developer mode, Load unpacked
+npm run build:firefox   # dist-firefox/: about:debugging, This Firefox, Load Temporary Add-on (manifest.json)
+npm run zip             # both store zips
 npm run lint
 npm test
 SOLIDPING_URL=http://localhost:4000 SOLIDPING_TOKEN=pat_... npm run test:api
 ```
 
-An unpacked build connects too: SolidPing accepts any extension, but since it only knows the Chrome Web Store
-item, its approval page shows the build's extension ID under an "Unverified extension" warning.
+The two builds share the code. `static/manifest.json` is the Chrome manifest; `static/manifest.firefox.json`
+overlays it for Firefox (background script instead of service worker, add-on ID, data collection declaration).
+
+An unpacked build connects too: SolidPing accepts any extension, but since it only knows the published ones, its
+approval page shows the build's extension ID under an "Unverified extension" warning.
 
 ![Unverified extension](docs/screenshots/connect-unverified.png)
 

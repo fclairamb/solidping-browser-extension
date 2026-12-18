@@ -54,7 +54,7 @@ function updateTokensLink(): void {
 
 /**
  * Asks for access to a self-hosted server. Must run inside the click handler,
- * before any await, or Chrome refuses it for lack of a user gesture.
+ * before any await, or the browser refuses it for lack of a user gesture.
  */
 function requestAccess(serverUrl: string): Promise<boolean> {
   let pattern: string;
@@ -84,7 +84,7 @@ form.addEventListener("submit", (event) => {
   const access = requestAccess(settings.serverUrl);
   void (async () => {
     if (!(await access)) {
-      show(`Chrome did not allow access to ${settings.serverUrl}.`, "error");
+      show(`The browser did not allow access to ${settings.serverUrl}.`, "error");
       return;
     }
     await saveSettings(settings);
@@ -102,7 +102,7 @@ document.getElementById("test")?.addEventListener("click", () => {
   const access = requestAccess(settings.serverUrl);
   void (async () => {
     if (!(await access)) {
-      show(`Chrome did not allow access to ${settings.serverUrl}.`, "error");
+      show(`The browser did not allow access to ${settings.serverUrl}.`, "error");
       return;
     }
     show("Checking…");
@@ -136,7 +136,7 @@ signIn.addEventListener("click", () => {
     let approvalTab: number | undefined;
     try {
       if (!(await access)) {
-        throw new Error(`Chrome did not allow access to ${serverUrl}.`);
+        throw new Error(`The browser did not allow access to ${serverUrl}.`);
       }
       show("Contacting SolidPing…", "", signInStatus);
       const pkce = await createPkce();
