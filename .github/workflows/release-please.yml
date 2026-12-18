@@ -43,7 +43,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ensure release-please labels exist
         env:
@@ -71,10 +71,10 @@ jobs:
       PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
       EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
