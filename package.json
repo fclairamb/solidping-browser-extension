@@ -1,7 +1,7 @@
 {
   "name": "solidping-chrome",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SolidPing in the Chrome toolbar: incident badge, check search, notifications.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/fclairamb/solidping-chrome/compare/v0.2.0...v0.3.0) (2026-12-18)
+
+
+### Features
+
+* one-click Connect to SolidPing ([#11](https://github.com/fclairamb/solidping-chrome/issues/11)) ([c072a60](https://github.com/fclairamb/solidping-chrome/commit/c072a60f0e0da847fc9572c316b692e219d4cda1))
+
 ## [0.2.0](https://github.com/fclairamb/solidping-chrome/compare/v0.1.0...v0.2.0) (2026-12-18)
 
 ### Features
