@@ -31,7 +31,7 @@
   "omnibox": {
     "keyword": "sp"
   },
-  "permissions": ["storage", "alarms", "notifications"],
+  "permissions": ["storage", "alarms", "notifications", "identity"],
   "host_permissions": ["https://solidping.io/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"]
 }

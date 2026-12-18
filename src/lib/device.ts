@@ -2,6 +2,12 @@
 // (RFC 8628) that SolidPing serves for `sp auth login`. The user approves the
 // request in the dashboard and picks the organization; the server then hands
 // out an organization-scoped personal access token.
+//
+// Connect (SolidPing v0.71+) is the redirect mode of that flow: the request
+// carries the extension's callback (chrome.identity) and a PKCE challenge, the
+// server sends a one-time code there on approval, and the extension exchanges
+// it. No code to compare, no confirmation tick, no polling. An older server
+// refuses the new fields, and the extension then polls as before.
 
 import { normalizeUrl } from "./client.ts";
 
@@ -173,4 +179,114 @@ export async function waitForToken(
     if (result.kind === "slow_down") interval += 5;
   }
   throw new DeviceFlowError("expired_token", "The sign-in request expired. Start again.");
+}
+
+// Connect: the redirect mode.
+
+export interface Pkce {
+  verifier: string;
+  challenge: string;
+}
+
+function base64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** An RFC 7636 S256 verifier and its challenge. */
+export async function createPkce(): Promise<Pkce> {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64url(new Uint8Array(digest)) };
+}
+
+/**
+ * Opens a redirect-mode request. Returns undefined when the server does not
+ * know the redirect mode (or not this callback): the caller then falls back to
+ * the polling flow.
+ */
+export async function startConnect(
+  serverUrl: string,
+  redirectUri: string,
+  challenge: string,
+  fetcher: Fetch = fetch,
+): Promise<{ auth: DeviceAuthorization; redirect: boolean } | undefined> {
+  const base = normalizeUrl(serverUrl);
+  const { status, data } = await post(fetcher, `${base}/api/v1/auth/device`, {
+    clientName: CLIENT_NAME,
+    clientId: CLIENT_ID,
+    redirectUri,
+    codeChallenge: challenge,
+  });
+  if (status === 400 && data.error === "invalid_request") return undefined;
+  if (status === 404) return undefined;
+  if (status !== 200 || typeof data.device_code !== "string") {
+    throw new DeviceFlowError(
+      String(data.error ?? data.code ?? "server_error"),
+      String(data.error_description ?? data.title ?? `The server answered HTTP ${status}`),
+    );
+  }
+  const userCode = String(data.user_code ?? "");
+  const verificationUri = onServer(base, String(data.verification_uri ?? "/d/device"));
+  const complete = data.verification_uri_complete
+    ? onServer(base, String(data.verification_uri_complete))
+    : `${verificationUri}?user_code=${encodeURIComponent(userCode)}`;
+  // A server without the redirect mode ignores the extra fields and opens a
+  // classic request, which never sends a code: the server echoes redirect_uri
+  // only when the request is in redirect mode, and otherwise the caller polls.
+  return {
+    auth: {
+      deviceCode: data.device_code,
+      userCode,
+      verificationUri,
+      verificationUriComplete: complete,
+      expiresIn: Number(data.expires_in ?? 900),
+      interval: Math.max(1, Number(data.interval ?? 5)),
+    },
+    redirect: data.redirect_uri === redirectUri,
+  };
+}
+
+/** Reads the one-time code from the URL the approval window ended on. */
+export function codeFromRedirect(redirected: string, userCode: string): string {
+  const url = new URL(redirected);
+  const error = url.searchParams.get("error");
+  if (error === "access_denied") {
+    throw new DeviceFlowError("access_denied", "The connection was refused in SolidPing.");
+  }
+  if (error) {
+    throw new DeviceFlowError(error, url.searchParams.get("error_description") ?? "The connection failed.");
+  }
+  const code = url.searchParams.get("code");
+  if (!code || url.searchParams.get("state") !== userCode) {
+    throw new DeviceFlowError("invalid_grant", "SolidPing sent back an unexpected answer. Try again.");
+  }
+  return code;
+}
+
+/** Exchanges the one-time code for the token. */
+export async function exchangeCode(
+  serverUrl: string,
+  deviceCode: string,
+  code: string,
+  verifier: string,
+  fetcher: Fetch = fetch,
+): Promise<string> {
+  const base = normalizeUrl(serverUrl);
+  const { status, data } = await post(fetcher, `${base}/api/v1/auth/device/token`, {
+    grant_type: "authorization_code",
+    device_code: deviceCode,
+    code,
+    code_verifier: verifier,
+    client_id: CLIENT_ID,
+  });
+  if (status === 200 && typeof data.access_token === "string") return data.access_token;
+  if (data.error === "access_denied") {
+    throw new DeviceFlowError("access_denied", "The connection was refused in SolidPing.");
+  }
+  throw new DeviceFlowError(
+    String(data.error ?? "server_error"),
+    "SolidPing did not accept the connection. Try again.",
+  );
 }

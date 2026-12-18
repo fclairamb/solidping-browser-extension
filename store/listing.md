@@ -14,7 +14,7 @@ SolidPing is an open-source uptime monitoring service. This extension puts its s
 - Address bar: type "sp", then a check name.
 - Works with the hosted service (solidping.io) and with your own SolidPing server.
 
-Setup: click "Sign in with SolidPing" in the options and approve the request in SolidPing. The access token it creates stays on this computer and is never synced. An API token can be pasted instead.
+Setup: click "Connect to SolidPing" in the options, pick the organization and approve in SolidPing. The access token it creates stays on this computer and is never synced. An API token can be pasted instead.
 
 Source code: https://github.com/fclairamb/solidping-chrome
 
@@ -23,6 +23,7 @@ Source code: https://github.com/fclairamb/solidping-chrome
 ## Privacy tab
 
 - **Single purpose:** Show the status of a SolidPing monitoring account (open incidents, failing checks) in the toolbar, and let the user search checks and acknowledge or resolve incidents.
+- **identity:** opens the SolidPing approval window of "Connect to SolidPing" (`chrome.identity.launchWebAuthFlow`) and receives the one-time code SolidPing sends back to the extension. No Google account is read.
 - **storage:** keeps the user's settings (API token, server URL, display preferences) and the last fetched status.
 - **alarms:** refreshes the status in the background at the interval the user picks (30 s to 15 min).
 - **notifications:** tells the user when an incident opens or is resolved; can be turned off.

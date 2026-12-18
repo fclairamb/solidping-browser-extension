@@ -26,15 +26,24 @@ the Chrome toolbar.
 ## Setup
 
 1. Install the extension: the options page opens.
-2. Set the URL if you host SolidPing yourself, then click **Sign in with SolidPing**.
-3. In the tab that opens, sign in to SolidPing if needed, check that the code matches the one shown in the options,
-   pick the organization and click **Approve**. The tab closes and the badge appears.
+2. Set the URL if you host SolidPing yourself, then click **Connect to SolidPing**.
+3. In the SolidPing window that opens, sign in if needed, pick the organization and click **Approve**. The window
+   closes and the badge appears.
 4. Pin the extension (puzzle icon, then the pin) to keep the badge in view.
 
-Sign-in uses SolidPing's device authorization (RFC 8628, the flow of `sp auth login`): the server creates a
-personal access token for the organization you picked and emails you about it. When it expires, sign in again.
-A server too old for it takes an API token instead (**Use an API token instead** in the options, token created
-under **Account > API Tokens**).
+| Connecting                                          | Approval in SolidPing                            |
+| --------------------------------------------------- | ------------------------------------------------ |
+| ![Connecting](docs/screenshots/connect-waiting.png) | ![Approve](docs/screenshots/connect-approve.png) |
+
+Connect uses SolidPing's device authorization (the flow of `sp auth login`) with a redirect: SolidPing sends a
+one-time code to the extension's own callback (`chrome.identity`), and the extension exchanges it, with a PKCE
+verifier, for a personal access token of the organization you picked. SolidPing emails you about it. When the token
+expires (90 days), connect again.
+
+A server older than SolidPing v0.71 has no redirect: the approval opens in a tab, with a code to compare and a
+"I started this sign-in myself" tick, and the extension polls for the token. A server older than the device flow
+takes an API token instead (**Use an API token instead** in the options, token created under
+**Account > API Tokens**).
 
 The token stays on this computer (`chrome.storage.local`, never synced) and acts with your permissions:
 acknowledging or resolving an incident needs a role that allows it.

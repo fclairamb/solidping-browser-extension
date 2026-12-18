@@ -1,7 +1,14 @@
 // Options page: account, badge mode, refresh period, notifications.
 
 import { normalizeUrl, SolidPingClient } from "./lib/client.ts";
-import { startDeviceFlow, waitForToken } from "./lib/device.ts";
+import {
+  codeFromRedirect,
+  createPkce,
+  exchangeCode,
+  startConnect,
+  startDeviceFlow,
+  waitForToken,
+} from "./lib/device.ts";
 import {
   DEFAULT_SERVER_URL,
   loadSettings,
@@ -107,7 +114,7 @@ document.getElementById("test")?.addEventListener("click", () => {
   })();
 });
 
-// Sign-in with the device flow: approve in SolidPing, no token to copy.
+// Connect: approve in SolidPing, no token to copy (device flow, redirect mode when the server has it).
 
 const signIn = document.getElementById("signIn") as HTMLButtonElement;
 const cancelSignIn = document.getElementById("cancelSignIn") as HTMLButtonElement;
@@ -132,14 +139,36 @@ signIn.addEventListener("click", () => {
         throw new Error(`Chrome did not allow access to ${serverUrl}.`);
       }
       show("Contacting SolidPing…", "", signInStatus);
-      const auth = await startDeviceFlow(serverUrl);
-      approvalTab = (await chrome.tabs.create({ url: auth.verificationUriComplete })).id;
-      signInStatus.replaceChildren(
-        "Approve the request in the tab that opened. Code: ",
-        Object.assign(document.createElement("span"), { className: "code", textContent: auth.userCode }),
-      );
-      signInStatus.className = "";
-      const token = await waitForToken(serverUrl, auth, { signal: abort.signal });
+      const pkce = await createPkce();
+      const connect = await startConnect(serverUrl, chrome.identity.getRedirectURL(), pkce.challenge);
+      let token: string;
+      if (connect?.redirect) {
+        // SolidPing v0.71+: approve in a window that closes by itself.
+        cancelSignIn.hidden = true;
+        show("Approve the connection in the SolidPing window.", "", signInStatus);
+        let redirected: string | undefined;
+        try {
+          redirected = await chrome.identity.launchWebAuthFlow({
+            url: connect.auth.verificationUriComplete,
+            interactive: true,
+          });
+        } catch {
+          redirected = undefined;
+        }
+        if (!redirected) throw new Error("The SolidPing window was closed before the connection was approved.");
+        const code = codeFromRedirect(redirected, connect.auth.userCode);
+        token = await exchangeCode(serverUrl, connect.auth.deviceCode, code, pkce.verifier);
+      } else {
+        // An older server: approve in a tab, compare the code, and poll.
+        const auth = connect?.auth ?? (await startDeviceFlow(serverUrl));
+        approvalTab = (await chrome.tabs.create({ url: auth.verificationUriComplete })).id;
+        signInStatus.replaceChildren(
+          "Approve the request in the tab that opened. Code: ",
+          Object.assign(document.createElement("span"), { className: "code", textContent: auth.userCode }),
+        );
+        signInStatus.className = "";
+        token = await waitForToken(serverUrl, auth, { signal: abort.signal });
+      }
       input("serverUrl").value = serverUrl;
       input("apiToken").value = token;
       input("organization").value = "";
@@ -151,7 +180,7 @@ signIn.addEventListener("click", () => {
       }
       const self = await chrome.tabs.getCurrent();
       if (self?.id !== undefined) await chrome.tabs.update(self.id, { active: true });
-      show("Signed in. Checking the connection…", "", signInStatus);
+      show("Connected. Checking the connection…", "", signInStatus);
       show(await testConnection(settings), "ok", signInStatus);
       updateTokensLink();
     } catch (error) {
@@ -181,7 +210,7 @@ void (async () => {
   if (settings.apiToken) {
     void testConnection(settings).then(
       (message) => show(message, "ok", signInStatus),
-      (error: Error) => show(`${error.message}. Sign in again.`, "error", signInStatus),
+      (error: Error) => show(`${error.message}. Connect again.`, "error", signInStatus),
     );
   }
   updateTokensLink();
