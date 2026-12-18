@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/fclairamb/solidping-chrome/compare/v0.3.1...v0.4.0) (2026-12-18)
+
+
+### Features
+
+* build for Firefox and publish to addons.mozilla.org ([#22](https://github.com/fclairamb/solidping-chrome/issues/22)) ([f46d27c](https://github.com/fclairamb/solidping-chrome/commit/f46d27cbf96a26e3215a5a6ab61f439e622e4523))
+
 ## [0.3.1](https://github.com/fclairamb/solidping-chrome/compare/v0.3.0...v0.3.1) (2026-12-18)
 
 ### Bug Fixes
