@@ -16,9 +16,9 @@ SolidPing is an open-source uptime monitoring service. This extension puts its s
 
 Setup: click "Connect to SolidPing" in the options, pick the organization and approve in SolidPing. The access token it creates stays on this computer and is never synced. An API token can be pasted instead.
 
-Source code: https://github.com/fclairamb/solidping-chrome
+Source code: https://github.com/fclairamb/solidping-browser-extension
 
-**Homepage:** https://solidping.io · **Support:** https://github.com/fclairamb/solidping-chrome/issues
+**Homepage:** https://solidping.io · **Support:** https://github.com/fclairamb/solidping-browser-extension/issues
 
 ## Privacy tab
 

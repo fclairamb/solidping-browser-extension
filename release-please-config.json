@@ -59,7 +59,7 @@
   ],
   "packages": {
     ".": {
-      "package-name": "solidping-chrome",
+      "package-name": "solidping-browser-extension",
       "exclude-paths": ["docs"]
     }
   },

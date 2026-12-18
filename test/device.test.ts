@@ -7,6 +7,7 @@ import {
   createPkce,
   type DeviceFlowError,
   exchangeCode,
+  isFirefox,
   onServer,
   pollDeviceToken,
   startConnect,
@@ -219,5 +220,13 @@ describe("device sign-in", () => {
       () => codeFromRedirect("https://abc.chromiumapp.org/?code=x&state=OTHER", "A"),
       (error: DeviceFlowError) => error.code === "invalid_grant",
     );
+  });
+});
+
+describe("isFirefox", () => {
+  it("tells the Firefox build by its page protocol", () => {
+    assert.equal(isFirefox("moz-extension:"), true);
+    assert.equal(isFirefox("chrome-extension:"), false);
+    assert.equal(isFirefox(undefined), false);
   });
 });
