@@ -1,6 +1,7 @@
 // Options page: account, badge mode, refresh period, notifications.
 
 import { normalizeUrl, SolidPingClient } from "./lib/client.ts";
+import { startDeviceFlow, waitForToken } from "./lib/device.ts";
 import {
   DEFAULT_SERVER_URL,
   loadSettings,
@@ -19,9 +20,9 @@ for (const choice of REFRESH_CHOICES) {
   select.append(new Option(choice.title, String(choice.value)));
 }
 
-function show(message: string, kind: "ok" | "error" | "" = ""): void {
-  status.textContent = message;
-  status.className = kind;
+function show(message: string, kind: "ok" | "error" | "" = "", target: HTMLElement = status): void {
+  target.textContent = message;
+  target.className = kind;
 }
 
 function read(): Settings {
@@ -106,6 +107,64 @@ document.getElementById("test")?.addEventListener("click", () => {
   })();
 });
 
+// Sign-in with the device flow: approve in SolidPing, no token to copy.
+
+const signIn = document.getElementById("signIn") as HTMLButtonElement;
+const cancelSignIn = document.getElementById("cancelSignIn") as HTMLButtonElement;
+const signInStatus = document.getElementById("signInStatus") as HTMLElement;
+let signInAbort: AbortController | undefined;
+
+function signingIn(on: boolean): void {
+  signIn.disabled = on;
+  cancelSignIn.hidden = !on;
+}
+
+signIn.addEventListener("click", () => {
+  const serverUrl = normalizeUrl(input("serverUrl").value);
+  const access = requestAccess(serverUrl);
+  const abort = new AbortController();
+  signInAbort = abort;
+  signingIn(true);
+  void (async () => {
+    let approvalTab: number | undefined;
+    try {
+      if (!(await access)) {
+        throw new Error(`Chrome did not allow access to ${serverUrl}.`);
+      }
+      show("Contacting SolidPing…", "", signInStatus);
+      const auth = await startDeviceFlow(serverUrl);
+      approvalTab = (await chrome.tabs.create({ url: auth.verificationUriComplete })).id;
+      signInStatus.replaceChildren(
+        "Approve the request in the tab that opened. Code: ",
+        Object.assign(document.createElement("span"), { className: "code", textContent: auth.userCode }),
+      );
+      signInStatus.className = "";
+      const token = await waitForToken(serverUrl, auth, { signal: abort.signal });
+      input("serverUrl").value = serverUrl;
+      input("apiToken").value = token;
+      input("organization").value = "";
+      const settings = read();
+      await saveSettings(settings);
+      if (approvalTab !== undefined) {
+        await chrome.tabs.remove(approvalTab).catch(() => undefined);
+        approvalTab = undefined;
+      }
+      const self = await chrome.tabs.getCurrent();
+      if (self?.id !== undefined) await chrome.tabs.update(self.id, { active: true });
+      show("Signed in. Checking the connection…", "", signInStatus);
+      show(await testConnection(settings), "ok", signInStatus);
+      updateTokensLink();
+    } catch (error) {
+      show((error as Error).message, "error", signInStatus);
+    } finally {
+      if (signInAbort === abort) signInAbort = undefined;
+      signingIn(false);
+    }
+  })();
+});
+
+cancelSignIn.addEventListener("click", () => signInAbort?.abort());
+
 input("serverUrl").addEventListener("input", updateTokensLink);
 input("organization").addEventListener("input", updateTokensLink);
 
@@ -117,5 +176,13 @@ void (async () => {
   (form.querySelector(`input[name="badgeMode"][value="${settings.badgeMode}"]`) as HTMLInputElement).checked = true;
   select.value = String(settings.refreshMinutes);
   input("notifications").checked = settings.notifications;
+  // Someone who pasted a token, or chose an organization, keeps seeing it.
+  (document.getElementById("manual") as HTMLDetailsElement).open = Boolean(settings.organization);
+  if (settings.apiToken) {
+    void testConnection(settings).then(
+      (message) => show(message, "ok", signInStatus),
+      (error: Error) => show(`${error.message}. Sign in again.`, "error", signInStatus),
+    );
+  }
   updateTokensLink();
 })();

@@ -14,7 +14,7 @@ SolidPing is an open-source uptime monitoring service. This extension puts its s
 - Address bar: type "sp", then a check name.
 - Works with the hosted service (solidping.io) and with your own SolidPing server.
 
-Setup: create an API token in SolidPing (Account > API Tokens) and paste it in the options. The token stays on this computer and is never synced.
+Setup: click "Sign in with SolidPing" in the options and approve the request in SolidPing. The access token it creates stays on this computer and is never synced. An API token can be pasted instead.
 
 Source code: https://github.com/fclairamb/solidping-chrome
 
