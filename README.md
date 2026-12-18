@@ -58,6 +58,11 @@ npm test
 SOLIDPING_URL=http://localhost:4000 SOLIDPING_TOKEN=pat_... npm run test:api
 ```
 
+An unpacked build connects too: SolidPing accepts any extension, but since it only knows the Chrome Web Store
+item, its approval page shows the build's extension ID under an "Unverified extension" warning.
+
+![Unverified extension](docs/screenshots/connect-unverified.png)
+
 ## License
 
 MIT
